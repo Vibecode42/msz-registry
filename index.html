@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Реестр согласований рабочих проектов</title>
+<style>
+  :root{
+    --bg:#1a1c1e;
+    --bg-panel:#232629;
+    --bg-card:#2a2e32;
+    --bg-hover:#33383d;
+    --border:#3a3f45;
+    --text:#e6e6e6;
+    --text-dim:#9aa0a6;
+    --amber:#f5a623;
+    --amber-dim:#c9861a;
+    --green:#4caf50;
+    --red:#e05252;
+    --blue:#5b9bd5;
+    --mono: 'Consolas','Menlo','Courier New',monospace;
+    --sans: 'Segoe UI', Roboto, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);}
+  header{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;background:var(--bg-panel);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50;}
+  header h1{font-size:18px;margin:0;font-weight:600;}
+  .header-right{display:flex;align-items:center;gap:14px;}
+  select, input, textarea, button{font-family:inherit;font-size:14px;}
+  select, input, textarea{background:var(--bg-card);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:7px 10px;}
+  select:focus, input:focus, textarea:focus{outline:1px solid var(--amber);}
+  .btn{background:var(--bg-card);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:7px 14px;cursor:pointer;}
+  .btn:hover{background:var(--bg-hover);}
+  .btn-amber{background:var(--amber);color:#1a1c1e;border:none;font-weight:600;}
+  .btn-amber:hover{background:var(--amber-dim);}
+  .btn-danger{background:transparent;color:var(--red);border:1px solid var(--red);}
+  .btn-danger:hover{background:rgba(224,82,82,0.15);}
+  .icon-btn{background:transparent;border:none;color:var(--text-dim);cursor:pointer;font-size:20px;padding:4px 8px;border-radius:6px;}
+  .icon-btn:hover{background:var(--bg-hover);color:var(--text);}
+  main{padding:24px;max-width:1200px;margin:0 auto;}
+  .stats-row{display:flex;gap:14px;margin-bottom:24px;flex-wrap:wrap;}
+  .stat-card{background:var(--bg-panel);border:1px solid var(--border);border-radius:8px;padding:14px 20px;min-width:140px;}
+  .stat-card .num{font-size:26px;font-weight:700;font-family:var(--mono);}
+  .stat-card .label{font-size:12px;color:var(--text-dim);margin-top:4px;}
+  .stat-card.warn .num{color:var(--amber);}
+  .section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px;}
+  .section-header h2{margin:0;font-size:16px;}
+  .section-controls{display:flex;gap:10px;align-items:center;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;}
+  .card{background:var(--bg-panel);border:1px solid var(--border);border-radius:8px;padding:16px;cursor:pointer;transition:border-color .15s;}
+  .card:hover{border-color:var(--amber);}
+  .card h3{margin:0 0 8px;font-size:15px;}
+  .card .meta{font-size:12px;color:var(--text-dim);}
+  .card .resp{font-size:12px;color:var(--blue);margin-top:6px;}
+  .card .resp.none{color:var(--text-dim);font-style:italic;}
+  .group-title{font-size:13px;color:var(--text-dim);margin:18px 0 10px;text-transform:uppercase;letter-spacing:.04em;}
+  /* modal stack */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;display:flex;justify-content:flex-end;}
+  .overlay.center{justify-content:center;align-items:center;}
+  .panel{background:var(--bg-panel);border-left:1px solid var(--border);width:480px;max-width:92vw;height:100%;overflow-y:auto;padding:20px;}
+  .panel.dialog{width:480px;height:auto;max-height:90vh;border-left:none;border-radius:10px;border:1px solid var(--border);}
+  .breadcrumbs{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--text-dim);margin-bottom:14px;}
+  .breadcrumbs span{cursor:pointer;}
+  .breadcrumbs span:hover{color:var(--amber);}
+  .breadcrumbs .sep{cursor:default;}
+  .panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+  .panel-header h2{margin:0;font-size:17px;}
+  .list-item{background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:10px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;}
+  .list-item:hover{border-color:var(--amber);}
+  .list-item .name{font-weight:600;font-size:14px;}
+  .list-item .sub{font-size:12px;color:var(--text-dim);margin-top:3px;}
+  .row-actions{display:flex;gap:6px;}
+  form.inline{display:flex;flex-direction:column;gap:10px;margin:14px 0;}
+  form.inline label{font-size:12px;color:var(--text-dim);}
+  .form-row{display:flex;gap:10px;}
+  .form-row > div{flex:1;}
+  .rec-card{background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:12px;}
+  .rec-blocks{display:flex;gap:12px;flex-wrap:wrap;}
+  .rec-block{flex:1;min-width:200px;background:var(--bg);border-radius:6px;padding:10px;border:1px solid var(--border);}
+  .rec-block h4{margin:0 0 6px;font-size:12px;color:var(--text-dim);text-transform:uppercase;}
+  .rec-num{font-family:var(--mono);font-size:14px;color:var(--amber);}
+  .rec-date{font-family:var(--mono);font-size:12px;color:var(--text-dim);}
+  .rec-desc{font-size:13px;margin-top:6px;}
+  .rec-link{font-size:12px;color:var(--blue);text-decoration:none;display:inline-block;margin-top:6px;}
+  .rec-link:hover{text-decoration:underline;}
+  .badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600;}
+  .badge.status-review{background:rgba(245,166,35,.18);color:var(--amber);}
+  .badge.status-approved{background:rgba(76,175,80,.18);color:var(--green);}
+  .badge.status-revision{background:rgba(91,155,213,.18);color:var(--blue);}
+  .badge.status-rejected{background:rgba(224,82,82,.18);color:var(--red);}
+  .rec-footer{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:11px;color:var(--text-dim);}
+  .rec-note{font-size:12px;margin-top:8px;color:var(--text-dim);font-style:italic;}
+  .empty{color:var(--text-dim);font-size:13px;text-align:center;padding:30px 0;}
+  .close-x{cursor:pointer;font-size:20px;color:var(--text-dim);background:none;border:none;}
+  .close-x:hover{color:var(--text);}
+  .field-actions{display:flex;gap:8px;justify-content:flex-end;}
+  hr.sep-line{border:none;border-top:1px solid var(--border);margin:16px 0;}
+  .emp-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+  .emp-row input{flex:1;}
+  .emp-role{font-size:11px;color:var(--text-dim);width:70px;}
+</style>
+</head>
+<body>
+<header>
+  <h1>Реестр согласований рабочих проектов</h1>
+  <div class="header-right">
+    <select id="currentUserSelect"></select>
+    <button class="icon-btn" id="settingsBtn" title="Настройки сотрудников">&#9881;</button>
+  </div>
+</header>
+
+<main>
+  <div class="stats-row" id="statsRow"></div>
+
+  <div class="section-header">
+    <h2>Филиалы</h2>
+    <div class="section-controls">
+      <select id="sortSelect">
+        <option value="order">По порядку</option>
+        <option value="name">По названию (А-Я)</option>
+        <option value="responsible">По ответственному</option>
+      </select>
+      <button class="btn btn-amber" id="addBranchBtn">+ Филиал</button>
+    </div>
+  </div>
+  <div id="branchesContainer"></div>
+</main>
+
+<div id="modalRoot"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var STORAGE_KEY = 'msz_registry_v1';
+
+  var STATUS_OPTIONS = [
+    {v:'На рассмотрении', c:'status-review'},
+    {v:'Согласовано', c:'status-approved'},
+    {v:'На доработке', c:'status-revision'},
+    {v:'Отклонено', c:'status-rejected'}
+  ];
+
+  function uid(){ return Math.random().toString(36).slice(2,10) + Date.now().toString(36); }
+
+  function seedData(){
+    var employees = [
+      {id:'emp_asylov', name:'Асылов', role:'Менеджер'},
+      {id:'emp_smagulov', name:'Смагулов', role:'Менеджер'},
+      {id:'emp_atalykov', name:'Аталыков', role:'Менеджер'},
+      {id:'emp_wagner', name:'Вагнер', role:'Эксперт'}
+    ];
+    var branches = [
+      {id:uid(), name:'Акмолинские МЭС', responsibleId:'emp_asylov'},
+      {id:uid(), name:'Восточные МЭС', responsibleId:'emp_asylov'},
+      {id:uid(), name:'Южные МЭС', responsibleId:'emp_asylov'},
+      {id:uid(), name:'Западные МЭС', responsibleId:'emp_smagulov'},
+      {id:uid(), name:'Центральные МЭС', responsibleId:'emp_smagulov'},
+      {id:uid(), name:'Алматинские МЭС', responsibleId:'emp_atalykov'},
+      {id:uid(), name:'Сарбайские МЭС', responsibleId:'emp_atalykov'},
+      {id:uid(), name:'Актюбинские МЭС', responsibleId:'emp_atalykov'},
+      {id:uid(), name:'Северные МЭС', responsibleId:null}
+    ];
+    var eastern = branches.find(function(b){return b.name==='Восточные МЭС';});
+    var substations = [];
+    ['ПС 500 кВ Семей','ПС 500 кВ Актогай','ПС 500 кВ Оскемен','ПС 220 кВ Ертис','ПС 220 кВ Титан','ПС 220 кВ Уби'].forEach(function(n){
+      substations.push({id:uid(), branchId:eastern.id, name:n});
+    });
+    return {
+      employees: employees,
+      branches: branches,
+      substations: substations,
+      projects: [],
+      records: [],
+      currentUserId: employees[0].id
+    };
+  }
+
+  function loadData(){
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw){
+      var d = seedData();
+      saveData(d);
+      return d;
+    }
+    try{
+      return JSON.parse(raw);
+    }catch(e){
+      var d2 = seedData();
+      saveData(d2);
+      return d2;
+    }
+  }
+
+  function saveData(d){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+  }
+
+  var data = loadData();
+
+  function empName(id){
+    var e = data.employees.find(function(x){return x.id===id;});
+    return e ? e.name : null;
+  }
+
+  function escapeHtml(s){
+    if(s===null||s===undefined) return '';
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  function fmtDateTime(iso){
+    if(!iso) return '';
+    var d = new Date(iso);
+    if(isNaN(d.getTime())) return '';
+    function pad(n){return n<10?'0'+n:n;}
+    return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear()+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+  }
+
+  function statusClass(status){
+    var found = STATUS_OPTIONS.find(function(s){return s.v===status;});
+    return found ? found.c : 'status-review';
+  }
+
+  // ---------- modal stack ----------
+  var modalStack = []; // {type, id, render}
+  var modalRoot = document.getElementById('modalRoot');
+
+  function renderModalStack(){
+    modalRoot.innerHTML = '';
+    modalStack.forEach(function(m, idx){
+      var isTop = idx === modalStack.length -1;
+      var overlay = document.createElement('div');
+      overlay.className = 'overlay' + (m.center ? ' center':'');
+      overlay.style.zIndex = 100 + idx;
+      if(isTop){
+        overlay.addEventListener('mousedown', function(e){
+          if(e.target === overlay){ closeTopModal(); }
+        });
+      } else {
+        overlay.style.pointerEvents = 'none';
+      }
+      var panel = document.createElement('div');
+      panel.className = 'panel' + (m.center ? ' dialog':'');
+      panel.style.pointerEvents = 'auto';
+      panel.innerHTML = m.html;
+      overlay.appendChild(panel);
+      modalRoot.appendChild(overlay);
+      if(m.afterRender) m.afterRender(panel);
+    });
+  }
+
+  function pushModal(modal){
+    modalStack.push(modal);
+    renderModalStack();
+  }
+  function closeTopModal(){
+    modalStack.pop();
+    renderModalStack();
+  }
+  function closeAllModals(){
+    modalStack = [];
+    renderModalStack();
+  }
+  function replaceTopModal(modal){
+    modalStack[modalStack.length-1] = modal;
+    renderModalStack();
+  }
+
+  function breadcrumbsHtml(crumbs){
+    // crumbs: [{label, onClick index}]
+    var parts = [];
+    crumbs.forEach(function(c, i){
+      if(i>0) parts.push('<span class="sep">/</span>');
+      parts.push('<span data-crumb="'+i+'">'+escapeHtml(c.label)+'</span>');
+    });
+    return '<div class="breadcrumbs">'+parts.join(' ')+'</div>';
+  }
+
+  function attachBreadcrumbEvents(panelEl, crumbs){
+    panelEl.querySelectorAll('[data-crumb]').forEach(function(el){
+      el.addEventListener('click', function(){
+        var idx = parseInt(el.getAttribute('data-crumb'),10);
+        crumbs[idx].onClick();
+      });
+    });
+  }
+
+  // ---------- stats & main render ----------
+  function render(){
+    renderCurrentUserSelect();
+    renderStats();
+    renderBranches();
+  }
+
+  function renderCurrentUserSelect(){
+    var sel = document.getElementById('currentUserSelect');
+    sel.innerHTML = data.employees.map(function(e){
+      return '<option value="'+e.id+'"'+(e.id===data.currentUserId?' selected':'')+'>Работаю как: '+escapeHtml(e.name)+'</option>';
+    }).join('');
+    sel.onchange = function(){
+      data.currentUserId = sel.value;
+      saveData(data);
+    };
+  }
+
+  function renderStats(){
+    var branchesCount = data.branches.length;
+    var substationsCount = data.substations.length;
+    var projectsCount = data.projects.length;
+    var recordsCount = data.records.length;
+    var reviewCount = data.records.filter(function(r){return r.status==='На рассмотрении';}).length;
+    var el = document.getElementById('statsRow');
+    el.innerHTML = [
+      statCard(branchesCount,'Филиалов'),
+      statCard(substationsCount,'Подстанций'),
+      statCard(projectsCount,'Проектов'),
+      statCard(recordsCount,'Записей СЗ'),
+      statCard(reviewCount,'На рассмотрении', true)
+    ].join('');
+  }
+  function statCard(num,label,warn){
+    return '<div class="stat-card'+(warn?' warn':'')+'"><div class="num">'+num+'</div><div class="label">'+label+'</div></div>';
+  }
+
+  function branchStats(branchId){
+    var subIds = data.substations.filter(function(s){return s.branchId===branchId;}).map(function(s){return s.id;});
+    var projIds = data.projects.filter(function(p){return subIds.indexOf(p.substationId)!==-1;}).map(function(p){return p.id;});
+    var recCount = data.records.filter(function(r){return projIds.indexOf(r.projectId)!==-1;}).length;
+    return {substations: subIds.length, projects: projIds.length, records: recCount};
+  }
+
+  function renderBranches(){
+    var container = document.getElementById('branchesContainer');
+    var sortMode = document.getElementById('sortSelect').value;
+    var branches = data.branches.slice();
+    document.getElementById('addBranchBtn').onclick = function(){ openBranchForm(); };
+    document.getElementById('sortSelect').onchange = renderBranches;
+
+    function cardHtml(b){
+      var st = branchStats(b.id);
+      var respName = empName(b.responsibleId);
+      return '<div class="card" data-branch="'+b.id+'">'+
+        '<h3>'+escapeHtml(b.name)+'</h3>'+
+        '<div class="meta">Подстанций: '+st.substations+' &middot; Проектов: '+st.projects+' &middot; СЗ: '+st.records+'</div>'+
+        '<div class="resp'+(respName?'':' none')+'">'+(respName ? 'Ответственный: '+escapeHtml(respName) : 'Не назначен')+'</div>'+
+        '</div>';
+    }
+
+    var html = '';
+    if(sortMode === 'name'){
+      branches.sort(function(a,b){return a.name.localeCompare(b.name,'ru');});
+      html = '<div class="grid">'+branches.map(cardHtml).join('')+'</div>';
+    } else if(sortMode === 'responsible'){
+      var groups = {};
+      var order = [];
+      data.employees.forEach(function(e){ groups[e.id] = []; order.push(e.id); });
+      groups['__none'] = [];
+      branches.forEach(function(b){
+        if(b.responsibleId && groups[b.responsibleId]) groups[b.responsibleId].push(b);
+        else groups['__none'].push(b);
+      });
+      var parts = [];
+      order.forEach(function(eid){
+        if(groups[eid].length){
+          groups[eid].sort(function(a,b){return a.name.localeCompare(b.name,'ru');});
+          parts.push('<div class="group-title">'+escapeHtml(empName(eid))+'</div>');
+          parts.push('<div class="grid">'+groups[eid].map(cardHtml).join('')+'</div>');
+        }
+      });
+      if(groups['__none'].length){
+        groups['__none'].sort(function(a,b){return a.name.localeCompare(b.name,'ru');});
+        parts.push('<div class="group-title">Не назначен</div>');
+        parts.push('<div class="grid">'+groups['__none'].map(cardHtml).join('')+'</div>');
+      }
+      html = parts.join('');
+    } else {
+      html = '<div class="grid">'+branches.map(cardHtml).join('')+'</div>';
+    }
+    if(!branches.length) html = '<div class="empty">Филиалов пока нет</div>';
+    container.innerHTML = html;
+    container.querySelectorAll('[data-branch]').forEach(function(el){
+      el.addEventListener('click', function(){
+        openSubstationsPanel(el.getAttribute('data-branch'));
+      });
+    });
+  }
+
+  // ---------- generic confirm dialog ----------
+  function confirmDialog(message, onConfirm){
+    pushModal({
+      center: true,
+      html: '<div class="panel-header"><h2>Подтверждение</h2><button class="close-x" data-close>&times;</button></div>'+
+            '<p>'+escapeHtml(message)+'</p>'+
+            '<div class="field-actions"><button class="btn" data-cancel>Отмена</button><button class="btn-danger btn" data-confirm>Удалить</button></div>',
+      afterRender: function(panel){
+        panel.querySelector('[data-close]').onclick = closeTopModal;
+        panel.querySelector('[data-cancel]').onclick = closeTopModal;
+        panel.querySelector('[data-confirm]').onclick = function(){
+          closeTopModal();
+          onConfirm();
+        };
+      }
+    });
+  }
+
+  // ---------- branch form ----------
+  function openBranchForm(existing){
+    var isEdit = !!existing;
+    pushModal({
+      center: true,
+      html: '<div class="panel-header"><h2>'+(isEdit?'Изменить филиал':'Новый филиал')+'</h2><button class="close-x" data-close>&times;</button></div>'+
+        '<form class="inline" id="branchForm">'+
+          '<div><label>Название филиала</label><input type="text" id="bfName" value="'+escapeHtml(isEdit?existing.name:'')+'" required></div>'+
+          '<div><label>Ответственный</label><select id="bfResp"><option value="">Не назначен</option>'+
+            data.employees.map(function(e){ return '<option value="'+e.id+'"'+((isEdit && existing.responsibleId===e.id)?' selected':'')+'>'+escapeHtml(e.name)+'</option>'; }).join('')+
+          '</select></div>'+
+          '<div class="field-actions"><button type="button" class="btn" data-cancel>Отмена</button><button type="submit" class="btn btn-amber">Сохранить</button></div>'+
+        '</form>',
+      afterRender: function(panel){
+        panel.querySelector('[data-close]').onclick = closeTopModal;
+        panel.querySelector('[data-cancel]').onclick = closeTopModal;
+        panel.querySelector('#branchForm').addEventListener('submit', function(e){
+          e.preventDefault();
+          var name = panel.querySelector('#bfName').value.trim();
+          var resp = panel.querySelector('#bfResp').value || null;
+          if(!name) return;
+          if(isEdit){
+            existing.name = name;
+            existing.responsibleId = resp;
+          } else {
+            data.branches.push({id:uid(), name:name, responsibleId:resp});
+          }
+          saveData(data);
+          closeTopModal();
+          render();
+        });
+      }
+    });
+  }
+
+  function deleteBranch(branchId){
+    var subIds = data.substations.filter(function(s){return s.branchId===branchId;}).map(function(s){return s.id;});
+    var projIds = data.projects.filter(function(p){return subIds.indexOf(p.substationId)!==-1;}).map(function(p){return p.id;});
+    data.records = data.records.filter(function(r){return projIds.indexOf(r.projectId)===-1;});
+    data.projects = data.projects.filter(function(p){return subIds.indexOf(p.substationId)===-1;});
+    data.substations = data.substations.filter(function(s){return s.branchId!==branchId;});
+    data.branches = data.branches.filter(function(b){return b.id!==branchId;});
+    saveData(data);
+    closeAllModals();
+    render();
+  }
+
+  // ---------- substations panel ----------
+  function openSubstationsPanel(branchId){
+    function build(){
+      var branch = data.branches.find(function(b){return b.id===branchId;});
+      if(!branch){ closeAllModals(); return null; }
+      var subs = data.substations.filter(function(s){return s.branchId===branchId;});
+      var html = breadcrumbsHtml([{label:'Филиалы'},{label:branch.name}]) +
+        '<div class="panel-header"><h2>'+escapeHtml(branch.name)+'</h2><button class="close-x" data-close>&times;</button></div>'+
+        '<div class="field-actions" style="justify-content:space-between;margin-bottom:10px;">'+
+          '<button class="btn" data-edit-branch>Изменить филиал</button>'+
+          '<button class="btn btn-danger" data-del-branch>Удалить филиал</button>'+
+        '</div>'+
+        '<div class="field-actions" style="justify-content:flex-end;"><button class="btn btn-amber" data-add-sub>+ Подстанция</button></div>'+
+        '<div id="subsList">'+
+          (subs.length ? subs.map(function(s){
+            var st = subStats(s.id);
+            return '<div class="list-item" data-sub="'+s.id+'"><div><div class="name">'+escapeHtml(s.name)+'</div><div class="sub">Проектов: '+st.projects+' &middot; СЗ: '+st.records+'</div></div>'+
+              '<div class="row-actions"><button class="icon-btn" data-edit-sub="'+s.id+'">&#9998;</button><button class="icon-btn" data-del-sub="'+s.id+'">&times;</button></div></div>';
+          }).join('') : '<div class="empty">Подстанций пока нет</div>')+
+        '</div>';
+      return {branch:branch, html:html};
+    }
+
+    function subStats(subId){
+      var projIds = data.projects.filter(function(p){return p.substationId===subId;}).map(function(p){return p.id;});
+      var recCount = data.records.filter(function(r){return projIds.indexOf(r.projectId)!==-1;}).length;
+      return {projects: projIds.length, records: recCount};
+    }
+
+    function open(){
+      var b = build();
+      if(!b) return;
+      pushModal({
+        html: b.html,
+        afterRender: attach
+      });
+    }
+
+    function attach(panel){
+      attachBreadcrumbEvents(panel, [{onClick: function(){ closeTopModal(); }}, {onClick: function(){}}]);
+      panel.querySelector('[data-close]').onclick = closeTopModal;
+      panel.querySelector('[data-add-sub]').onclick = function(){ openSubForm(branchId); };
+      panel.querySelector('[data-edit-branch]').onclick = function(){
+        openBranchForm(data.branches.find(function(b){return b.id===branchId;}));
+      };
+      panel.querySelector('[data-del-branch]').onclick = function(){
+        confirmDialog('Удалить филиал вместе со всеми подстанциями, проектами и записями СЗ?', function(){
+          deleteBranch(branchId);
+        });
+      };
+      panel.querySelectorAll('[data-sub]').forEach(function(el){
+        el.addEventListener('click', function(e){
+          if(e.target.closest('[data-edit-sub]') || e.target.closest('[data-del-sub]')) return;
+          openProjectsPanel(el.getAttribute('data-sub'), branchId);
+        });
+      });
+      panel.querySelectorAll('[data-edit-sub]').forEach(function(el){
+        el.addEventListener('click', function(e){
+          e.stopPropagation();
+          var sid = el.getAttribute('data-edit-sub');
+          openSubForm(branchId, data.substations.find(function(s){return s.id===sid;}));
+        });
+      });
+      panel.querySelectorAll('[data-del-sub]').forEach(function(el){
+        el.addEventListener('click', function(e){
+          e.stopPropagation();
+          var sid = el.getAttribute('data-del-sub');
+          confirmDialog('Удалить подстанцию вместе со всеми проектами и записями СЗ?', function(){
+            deleteSubstation(sid);
+            refresh();
+          });
+        });
+      });
+    }
+
+    function refresh(){
+      var b = build();
+      if(!b){ render(); return; }
+      replaceTopModal({html:b.html, afterRender:attach});
+      render();
+    }
+
+    function openSubForm(branchId, existing){
+      var isEdit = !!existing;
+      pushModal({
+        center:true,
+        html: '<div class="panel-header"><h2>'+(isEdit?'Изменить подстанцию':'Новая подстанция')+'</h2><button class="close-x" data-close>&times;</button></div>'+
+          '<form class="inline" id="subForm">'+
+            '<div><label>Название подстанции</label><input type="text" id="sfName" value="'+escapeHtml(isEdit?existing.name:'')+'" required></div>'+
+            '<div class="field-actions"><button type="button" class="btn" data-cancel>Отмена</button><button type="submit" class="btn btn-amber">Сохранить</button></div>'+
+          '</form>',
+        afterRender: function(panel){
+          panel.querySelector('[data-close]').onclick = closeTopModal;
+          panel.querySelector('[data-cancel]').onclick = closeTopModal;
+          panel.querySelector('#subForm').addEventListener('submit', function(e){
+            e.preventDefault();
+            var name = panel.querySelector('#sfName').value.trim();
+            if(!name) return;
+            if(isEdit){ existing.name = name; }
+            else { data.substations.push({id:uid(), branchId:branchId, name:name}); }
+            saveData(data);
+            closeTopModal();
+            refresh();
+          });
+        }
+      });
+    }
+
+    open();
+  }
+
+  function deleteSubstation(subId){
+    var projIds = data.projects.filter(function(p){return p.substationId===subId;}).map(function(p){return p.id;});
+    data.records = data.records.filter(function(r){return projIds.indexOf(r.projectId)===-1;});
+    data.projects = data.projects.filter(function(p){return p.substationId!==subId;});
+    data.substations = data.substations.filter(function(s){return s.id!==subId;});
+    saveData(data);
+  }
+
+  // ---------- projects panel ----------
+  function openProjectsPanel(subId, branchId){
+    function build(){
+      var sub = data.substations.find(function(s){return s.id===subId;});
+      var branch = data.branches.find(function(b){return b.id===branchId;});
+      if(!sub || !branch){ return null; }
+      var projects = data.projects.filter(function(p){return p.substationId===subId;});
+      var html = breadcrumbsHtml([{label:'Филиалы'},{label:branch.name},{label:sub.name}]) +
+        '<div class="panel-header"><h2>'+escapeHtml(sub.name)+'</h2><button class="close-x" data-close>&times;</button></div>'+
+        '<div class="field-actions" style="justify-content:flex-end;"><button class="btn btn-amber" data-add-proj>+ Проект</button></div>'+
+        '<div id="projList">'+
+        (projects.length ? projects.map(function(p){
+          var recCount = data.records.filter(function(r){return r.projectId===p.id;}).length;
+          return '<div class="list-item" data-proj="'+p.id+'"><div><div class="name">'+escapeHtml(p.name)+'</div><div class="sub">Записей СЗ: '+recCount+'</div></div>'+
+            '<div class="row-actions"><button class="icon-btn" data-edit-proj="'+p.id+'">&#9998;</button><button class="icon-btn" data-del-proj="'+p.id+'">&times;</button></div></div>';
+        }).join('') : '<div class="empty">Проектов пока нет</div>')+
+        '</div>';
+      return {html:html, branch:branch, sub:sub};
+    }
+
+    function open(){
+      var b = build();
+      if(!b) return;
+      pushModal({html:b.html, afterRender:attach});
+    }
+
+    function attach(panel){
+      attachBreadcrumbEvents(panel, [
+        {onClick:function(){ closeAllModalsTo(0); }},
+        {onClick:function(){ closeTopModal(); }},
+        {onClick:function(){}}
+      ]);
+      panel.querySelector('[data-close]').onclick = closeTopModal;
+      panel.querySelector('[data-add-proj]').onclick = function(){ openProjForm(); };
+      panel.querySelectorAll('[data-proj]').forEach(function(el){
+        el.addEventListener('click', function(e){
+          if(e.target.closest('[data-edit-proj]') || e.target.closest('[data-del-proj]')) return;
+          openRecordsPanel(el.getAttribute('data-proj'), subId, branchId);
+        });
+      });
+      panel.querySelectorAll('[data-edit-proj]').forEach(function(el){
+        el.addEventListener('click', function(e){
+          e.stopPropagation();
+          var pid = el.getAttribute('data-edit-proj');
+          openProjForm(data.projects.find(function(p){return p.id===pid;}));
+        });
+      });
+      panel.querySelectorAll('[data-del-proj]').forEach(function(el){
+        el.addEventListener('click', function(e){
+          e.stopPropagation();
+          var pid = el.getAttribute('data-del-proj');
+          confirmDialog('Удалить проект вместе со всеми записями СЗ?', function(){
+            deleteProject(pid);
+            refresh();
+          });
+        });
+      });
+    }
+
+    function refresh(){
+      var b = build();
+      if(!b){ render(); return; }
+      replaceTopModal({html:b.html, afterRender:attach});
+      render();
+    }
+
+    function openProjForm(existing){
+      var isEdit = !!existing;
+      pushModal({
+        center:true,
+        html: '<div class="panel-header"><h2>'+(isEdit?'Изменить проект':'Новый проект')+'</h2><button class="close-x" data-close>&times;</button></div>'+
+          '<form class="inline" id="projForm">'+
+            '<div><label>Наименование проекта</label><input type="text" id="pfName" value="'+escapeHtml(isEdit?existing.name:'')+'" required></div>'+
+            '<div class="field-actions"><button type="button" class="btn" data-cancel>Отмена</button><button type="submit" class="btn btn-amber">Сохранить</button></div>'+
+          '</form>',
+        afterRender:function(panel){
+          panel.querySelector('[data-close]').onclick = closeTopModal;
+          panel.querySelector('[data-cancel]').onclick = closeTopModal;
+          panel.querySelector('#projForm').addEventListener('submit', function(e){
+            e.preventDefault();
+            var name = panel.querySelector('#pfName').value.trim();
+            if(!name) return;
+            if(isEdit){ existing.name = name; }
+            else { data.projects.push({id:uid(), substationId:subId, name:name}); }
+            saveData(data);
+            closeTopModal();
+            refresh();
+          });
+        }
+      });
+    }
+
+    open();
+  }
+
+  function deleteProject(projId){
+    data.records = data.records.filter(function(r){return r.projectId!==projId;});
+    data.projects = data.projects.filter(function(p){return p.id!==projId;});
+    saveData(data);
+  }
+
+  function closeAllModalsTo(depth){
+    modalStack = modalStack.slice(0, depth);
+    renderModalStack();
+  }
+
+  // ---------- records panel ----------
+  function openRecordsPanel(projId, subId, branchId){
+    function build(){
+      var proj = data.projects.find(function(p){return p.id===projId;});
+      var sub = data.substations.find(function(s){return s.id===subId;});
+      var branch = data.branches.find(function(b){return b.id===branchId;});
+      if(!proj || !sub || !branch) return null;
+      var records = data.records.filter(function(r){return r.projectId===projId;}).slice().sort(function(a,b){
+        return new Date(b.updatedAt) - new Date(a.updatedAt);
+      });
+      var html = breadcrumbsHtml([{label:'Филиалы'},{label:branch.name},{label:sub.name},{label:proj.name}]) +
+        '<div class="panel-header"><h2>'+escapeHtml(proj.name)+'</h2><button class="close-x" data-close>&times;</button></div>'+
+        '<div class="field-actions" style="justify-content:flex-end;"><button class="btn btn-amber" data-add-rec>+ Запись СЗ</button></div>'+
+        '<div id="recList">'+
+        (records.length ? records.map(recordCardHtml).join('') : '<div class="empty">Записей СЗ пока нет</div>')+
+        '</div>';
+      return {html:html};
+    }
+
+    function recordCardHtml(r){
+      var badge = STATUS_OPTIONS.find(function(s){return s.v===r.status;}) || STATUS_OPTIONS[0];
+      return '<div class="rec-card" data-rec="'+r.id+'">'+
+        '<div class="rec-blocks">'+
+          '<div class="rec-block"><h4>Входящая СЗ</h4>'+
+            '<div class="rec-num">'+escapeHtml(r.inNumber||'—')+'</div>'+
+            '<div class="rec-date">'+escapeHtml(r.inDate||'')+'</div>'+
+            '<div class="rec-desc">'+escapeHtml(r.inDesc||'')+'</div>'+
+            (r.inLink ? '<a class="rec-link" href="'+escapeHtml(r.inLink)+'" target="_blank" rel="noopener noreferrer">Открыть в СЭД &#8594;</a>' : '')+
+          '</div>'+
+          '<div class="rec-block"><h4>Исходящая СЗ (ответ)</h4>'+
+            '<div class="rec-num">'+escapeHtml(r.outNumber||'—')+'</div>'+
+            '<div class="rec-date">'+escapeHtml(r.outDate||'')+'</div>'+
+            '<div class="rec-desc">'+escapeHtml(r.outDesc||'')+'</div>'+
+            (r.outLink ? '<a class="rec-link" href="'+escapeHtml(r.outLink)+'" target="_blank" rel="noopener noreferrer">Открыть в СЭД &#8594;</a>' : '')+
+          '</div>'+
+        '</div>'+
+        (r.note ? '<div class="rec-note">Примечание: '+escapeHtml(r.note)+'</div>' : '')+
+        '<div class="rec-footer">'+
+          '<span class="badge '+badge.c+'">'+escapeHtml(r.status)+'</span>'+
+          '<span>'+escapeHtml(empName(r.authorId)||'—')+' &middot; '+fmtDateTime(r.updatedAt)+'</span>'+
+        '</div>'+
+        '<div class="row-actions" style="justify-content:flex-end;margin-top:8px;">'+
+          '<button class="icon-btn" data-edit-rec="'+r.id+'">&#9998;</button>'+
+          '<button class="icon-btn" data-del-rec="'+r.id+'">&times;</button>'+
+        '</div>'+
+      '</div>';
+    }
+
+    function open(){
+      var b = build();
+      if(!b) return;
+      pushModal({html:b.html, afterRender:attach});
+    }
+
+    function attach(panel){
+      attachBreadcrumbEvents(panel, [
+        {onClick:function(){ closeAllModalsTo(0); }},
+        {onClick:function(){ closeAllModalsTo(1); }},
+        {onClick:function(){ closeTopModal(); }},
+        {onClick:function(){}}
+      ]);
+      panel.querySelector('[data-close]').onclick = closeTopModal;
+      panel.querySelector('[data-add-rec]').onclick = function(){ openRecordForm(); };
+      panel.querySelectorAll('[data-edit-rec]').forEach(function(el){
+        el.addEventListener('click', function(){
+          var rid = el.getAttribute('data-edit-rec');
+          openRecordForm(data.records.find(function(r){return r.id===rid;}));
+        });
+      });
+      panel.querySelectorAll('[data-del-rec]').forEach(function(el){
+        el.addEventListener('click', function(){
+          var rid = el.getAttribute('data-del-rec');
+          confirmDialog('Удалить эту запись СЗ?', function(){
+            data.records = data.records.filter(function(r){return r.id!==rid;});
+            saveData(data);
+            refresh();
+          });
+        });
+      });
+    }
+
+    function refresh(){
+      var b = build();
+      if(!b){ render(); return; }
+      replaceTopModal({html:b.html, afterRender:attach});
+      render();
+    }
+
+    function openRecordForm(existing){
+      var isEdit = !!existing;
+      pushModal({
+        center:true,
+        html: '<div class="panel-header"><h2>'+(isEdit?'Изменить запись СЗ':'Новая запись СЗ')+'</h2><button class="close-x" data-close>&times;</button></div>'+
+          '<form class="inline" id="recForm">'+
+            '<div class="group-title" style="margin-top:0;">Входящая СЗ</div>'+
+            '<div class="form-row">'+
+              '<div><label>Номер</label><input type="text" id="rfInNum" value="'+escapeHtml(isEdit?existing.inNumber:'')+'"></div>'+
+              '<div><label>Дата</label><input type="date" id="rfInDate" value="'+escapeHtml(isEdit?existing.inDate:'')+'"></div>'+
+            '</div>'+
+            '<div><label>Краткое описание</label><textarea id="rfInDesc" rows="2">'+escapeHtml(isEdit?existing.inDesc:'')+'</textarea></div>'+
+            '<div><label>Ссылка на СЭД</label><input type="url" id="rfInLink" value="'+escapeHtml(isEdit?existing.inLink:'')+'" placeholder="https://..."></div>'+
+            '<hr class="sep-line">'+
+            '<div class="group-title" style="margin-top:0;">Исходящая СЗ (ответ)</div>'+
+            '<div class="form-row">'+
+              '<div><label>Номер</label><input type="text" id="rfOutNum" value="'+escapeHtml(isEdit?existing.outNumber:'')+'"></div>'+
+              '<div><label>Дата</label><input type="date" id="rfOutDate" value="'+escapeHtml(isEdit?existing.outDate:'')+'"></div>'+
+            '</div>'+
+            '<div><label>Краткое описание</label><textarea id="rfOutDesc" rows="2">'+escapeHtml(isEdit?existing.outDesc:'')+'</textarea></div>'+
+            '<div><label>Ссылка на СЭД</label><input type="url" id="rfOutLink" value="'+escapeHtml(isEdit?existing.outLink:'')+'" placeholder="https://..."></div>'+
+            '<hr class="sep-line">'+
+            '<div><label>Статус</label><select id="rfStatus">'+
+              STATUS_OPTIONS.map(function(s){ return '<option value="'+s.v+'"'+((isEdit&&existing.status===s.v)?' selected':'')+'>'+s.v+'</option>'; }).join('')+
+            '</select></div>'+
+            '<div><label>Примечание</label><textarea id="rfNote" rows="2">'+escapeHtml(isEdit?existing.note:'')+'</textarea></div>'+
+            '<div class="field-actions"><button type="button" class="btn" data-cancel>Отмена</button><button type="submit" class="btn btn-amber">Сохранить</button></div>'+
+          '</form>',
+        afterRender:function(panel){
+          panel.querySelector('[data-close]').onclick = closeTopModal;
+          panel.querySelector('[data-cancel]').onclick = closeTopModal;
+          panel.querySelector('#recForm').addEventListener('submit', function(e){
+            e.preventDefault();
+            var vals = {
+              inNumber: panel.querySelector('#rfInNum').value.trim(),
+              inDate: panel.querySelector('#rfInDate').value,
+              inDesc: panel.querySelector('#rfInDesc').value.trim(),
+              inLink: panel.querySelector('#rfInLink').value.trim(),
+              outNumber: panel.querySelector('#rfOutNum').value.trim(),
+              outDate: panel.querySelector('#rfOutDate').value,
+              outDesc: panel.querySelector('#rfOutDesc').value.trim(),
+              outLink: panel.querySelector('#rfOutLink').value.trim(),
+              status: panel.querySelector('#rfStatus').value,
+              note: panel.querySelector('#rfNote').value.trim()
+            };
+            if(isEdit){
+              Object.assign(existing, vals);
+              existing.authorId = data.currentUserId;
+              existing.updatedAt = new Date().toISOString();
+            } else {
+              data.records.push(Object.assign({
+                id: uid(),
+                projectId: projId,
+                authorId: data.currentUserId,
+                updatedAt: new Date().toISOString()
+              }, vals));
+            }
+            saveData(data);
+            closeTopModal();
+            refresh();
+          });
+        }
+      });
+    }
+
+    open();
+  }
+
+  // ---------- employee settings ----------
+  document.getElementById('settingsBtn').addEventListener('click', function(){
+    function build(){
+      return '<div class="panel-header"><h2>Настройки сотрудников</h2><button class="close-x" data-close>&times;</button></div>'+
+        data.employees.map(function(e){
+          return '<div class="emp-row"><span class="emp-role">'+escapeHtml(e.role)+'</span><input type="text" data-emp="'+e.id+'" value="'+escapeHtml(e.name)+'"></div>';
+        }).join('')+
+        '<div class="field-actions"><button class="btn btn-amber" data-save-emp>Сохранить</button></div>';
+    }
+    pushModal({
+      center:true,
+      html: build(),
+      afterRender: function(panel){
+        panel.querySelector('[data-close]').onclick = closeTopModal;
+        panel.querySelector('[data-save-emp]').onclick = function(){
+          panel.querySelectorAll('[data-emp]').forEach(function(input){
+            var id = input.getAttribute('data-emp');
+            var name = input.value.trim();
+            if(name){
+              var emp = data.employees.find(function(x){return x.id===id;});
+              if(emp) emp.name = name;
+            }
+          });
+          saveData(data);
+          closeTopModal();
+          render();
+        };
+      }
+    });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
